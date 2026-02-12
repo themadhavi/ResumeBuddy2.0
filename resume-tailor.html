@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Tailor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .section-highlight {
+            animation: highlight 0.5s ease-in-out;
+        }
+        @keyframes highlight {
+            0% { background-color: transparent; }
+            50% { background-color: rgb(254, 249, 195); }
+            100% { background-color: transparent; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-6">
+    <div class="max-w-7xl mx-auto">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">AI Resume Tailor</h1>
+            <p class="text-gray-600">Transform your resume to match any job description</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Resume Upload Section -->
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">📄 Your Resume</h2>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Upload Resume (PDF, DOCX, or TXT)</label>
+                    <input type="file" id="resumeFile" accept=".pdf,.docx,.txt" 
+                           class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Or paste your resume text</label>
+                    <textarea id="resumeText" rows="10" 
+                              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                              placeholder="Paste your resume here..."></textarea>
+                </div>
+            </div>
+
+            <!-- Job Description Section -->
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">💼 Job Description</h2>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Paste the job description</label>
+                    <textarea id="jobDescription" rows="15" 
+                              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                              placeholder="Paste the job description here..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Button -->
+        <div class="text-center mb-6">
+            <button id="tailorBtn" 
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg transform transition hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed">
+                ✨ Tailor My Resume
+            </button>
+            <p class="text-sm text-gray-600 mt-2">AI will analyze and modify each section to match the job requirements</p>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="hidden bg-white rounded-lg shadow-lg p-8 text-center">
+            <div class="animate-spin rounded-full h-16 w-16 border-b-4 border-indigo-600 mx-auto mb-4"></div>
+            <p class="text-gray-700 font-semibold">AI is tailoring your resume...</p>
+            <p class="text-sm text-gray-500 mt-2">Analyzing job requirements and optimizing each section</p>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="hidden">
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-semibold text-gray-800">🎯 Tailored Resume</h2>
+                    <div class="space-x-2">
+                        <button id="copyBtn" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg">
+                            📋 Copy
+                        </button>
+                        <button id="downloadBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg">
+                            💾 Download
+                        </button>
+                    </div>
+                </div>
+                <div id="tailoredResume" class="bg-gray-50 p-6 rounded-lg border border-gray-200 whitespace-pre-wrap font-mono text-sm"></div>
+            </div>
+
+            <!-- Analysis Section -->
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">📊 Changes Made</h2>
+                <div id="analysisContent" class="space-y-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let resumeContent = '';
+        let tailoredResumeText = '';
+
+        // Handle file upload
+        document.getElementById('resumeFile').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (event) => {
+                if (file.type === 'application/pdf') {
+                    // For PDF, we'd need a library like pdf.js, but for simplicity, prompt user to paste
+                    alert('PDF uploaded. Please use a PDF to text converter or paste your resume text in the text area below.');
+                } else {
+                    // For text and DOCX (simplified)
+                    resumeContent = event.target.result;
+                    document.getElementById('resumeText').value = resumeContent;
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // Handle text input
+        document.getElementById('resumeText').addEventListener('input', (e) => {
+            resumeContent = e.target.value;
+        });
+
+        // Main tailoring function
+        document.getElementById('tailorBtn').addEventListener('click', async () => {
+            const resume = document.getElementById('resumeText').value;
+            const jobDescription = document.getElementById('jobDescription').value;
+
+            if (!resume || !jobDescription) {
+                alert('Please provide both your resume and the job description!');
+                return;
+            }
+
+            // Show loading state
+            document.getElementById('loadingState').classList.remove('hidden');
+            document.getElementById('resultsSection').classList.add('hidden');
+            document.getElementById('tailorBtn').disabled = true;
+
+            try {
+                // Call backend API
+                const response = await fetch('http://localhost:3000/api/tailor-resume', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        resume,
+                        jobDescription
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || `Server Error: ${response.status}`);
+                }
+
+                const result = await response.json();
+
+                // Display results
+                displayResults(result);
+
+            } catch (error) {
+                console.error('Error:', error);
+                
+                // Show helpful error message
+                let errorMsg = error.message;
+                if (error.message.includes('Failed to fetch')) {
+                    errorMsg = 'Cannot connect to server. Make sure the backend server is running on http://localhost:3000\n\nRun: npm install && npm start';
+                }
+                
+                alert(`An error occurred: ${errorMsg}\n\nSee console for full details.`);
+            } finally {
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('tailorBtn').disabled = false;
+            }
+        });
+
+        function displayResults(result) {
+            tailoredResumeText = result.tailored_resume;
+            
+            // Display tailored resume
+            document.getElementById('tailoredResume').textContent = result.tailored_resume;
+
+            // Display analysis
+            const analysisHTML = `
+                <div class="bg-green-50 border-l-4 border-green-500 p-4 mb-4">
+                    <p class="font-semibold text-green-800">Match Score: ${result.match_score}</p>
+                </div>
+                
+                <div class="mb-4">
+                    <h3 class="font-semibold text-gray-800 mb-2">🔑 Keywords Added:</h3>
+                    <div class="flex flex-wrap gap-2">
+                        ${result.keywords_added.map(kw => `
+                            <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">${kw}</span>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-semibold text-gray-800 mb-2">✏️ Modifications by Section:</h3>
+                    <div class="space-y-3">
+                        ${result.changes.map(change => `
+                            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                                <p class="font-semibold text-indigo-700">${change.section}</p>
+                                <p class="text-gray-700 text-sm mt-1">${change.modification}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('analysisContent').innerHTML = analysisHTML;
+            document.getElementById('resultsSection').classList.remove('hidden');
+        }
+
+        // Copy to clipboard
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            navigator.clipboard.writeText(tailoredResumeText);
+            const btn = document.getElementById('copyBtn');
+            btn.textContent = '✅ Copied!';
+            setTimeout(() => btn.textContent = '📋 Copy', 2000);
+        });
+
+        // Download as text file
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            const blob = new Blob([tailoredResumeText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'tailored_resume.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+    </script>
+</body>
+</html>
